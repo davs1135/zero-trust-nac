@@ -1,9 +1,17 @@
 #!/usr/bin/env python3
-"""Sonde : mesure le trafic des clients, sans rien bloquer."""
+"""Sonde : mesure le trafic des clients et isole les comportements suspects."""
+import sys
 import time
 from collections import defaultdict
+from pathlib import Path
+
+# Permet d'importer les dossiers ai/ et api/ situés à la racine du projet
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from scapy.all import IP, TCP, UDP, sniff
+
+from ai.rules import evaluer
+from api.services.firewall import isoler
 
 INTERFACE = "enp0s3"                 # côté clients
 FILTRE = "ip and src net 192.168.10.0/24 and not src host 192.168.10.1"
@@ -31,7 +39,7 @@ def mesurer(paquets):
 
 
 def main():
-    print(f"Sonde active sur {INTERFACE} (Ctrl+C pour arrêter)")
+    print(f"Sonde active sur {INTERFACE} (Ctrl+C pour arrêter)", flush=True)
     try:
         while True:
             paquets = sniff(iface=INTERFACE, filter=FILTRE, timeout=FENETRE)
@@ -39,6 +47,9 @@ def main():
                 print(f"{time.strftime('%H:%M:%S')}  {ip:15}  "
                       f"paquets={f['paquets']:<5} octets={f['octets']:<7} "
                       f"ports={len(f['ports']):<5} destinations={len(f['destinations'])}")
+                raison = evaluer(f)
+                if raison and isoler(ip):
+                    print(f"  !!! ALERTE : {raison} -> {ip} en quarantaine")
     except KeyboardInterrupt:
         print("\nArrêt de la sonde.")
 
