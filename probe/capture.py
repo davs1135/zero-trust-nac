@@ -42,7 +42,7 @@ def main():
     print(f"Sonde active sur {INTERFACE} (Ctrl+C pour arrêter)", flush=True)
     try:
         while True:
-            paquets = sniff(iface=INTERFACE, filter=FILTRE, timeout=FENETRE)
+            paquets = sniff(iface=INTERFACE, filter=FILTRE, timeout=FENETRE, chainCC=True)
             for ip, f in mesurer(paquets).items():
                 print(f"{time.strftime('%H:%M:%S')}  {ip:15}  "
                       f"paquets={f['paquets']:<5} octets={f['octets']:<7} "
