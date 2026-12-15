@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from scapy.all import IP, TCP, UDP, sniff
 
 from ai.rules import evaluer
+from api import database
 from api.services.firewall import isoler
 
 INTERFACE = "enp0s3"                 # côté clients
@@ -49,6 +50,7 @@ def main():
                       f"ports={len(f['ports']):<5} destinations={len(f['destinations'])}")
                 raison = evaluer(f)
                 if raison and isoler(ip):
+                    database.ouvrir(ip, raison)
                     print(f"  !!! ALERTE : {raison} -> {ip} en quarantaine")
     except KeyboardInterrupt:
         print("\nArrêt de la sonde.")
